@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciador de Saldos</title>
+    <style>
+        :root {
+            --nubank: #8a05be;
+            --itau: #ec7000;
+            --neon: #00e5ff;
+            --99pay: #ffe300;
+            --fixas: #28a745;
+            --bg: #f4f7f6;
+            --text: #333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            background: white;
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            width: 90%;
+            max-width: 800px;
+        }
+
+        h2 { text-align: center; color: var(--text); margin-bottom: 2rem; }
+
+        .grid-contas {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            display: flex;
+            flex-direction: column;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid #ddd;
+        }
+
+        .card-header {
+            padding: 10px;
+            color: white;
+            font-weight: bold;
+            text-align: center;
+            font-size: 0.9rem;
+        }
+
+        /* Cores Específicas */
+        .nb { background-color: var(--nubank); }
+        .it { background-color: var(--itau); }
+        .ne { background-color: var(--neon); color: #004d4d; }
+        .nn { background-color: var(--99pay); color: #333; }
+        .fx { background-color: var(--fixas); }
+
+        .card input {
+            border: none;
+            padding: 15px 10px;
+            font-size: 1.1rem;
+            text-align: center;
+            outline: none;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .total-section {
+            background: #333;
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .total-valor { color: #2ecc71; }
+
+        .actions {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: opacity 0.2s;
+        }
+
+        .btn-share { background-color: #007bff; color: white; }
+        .btn-clear { background-color: #dc3545; color: white; }
+        button:hover { opacity: 0.8; }
+
+        @media (max-width: 480px) {
+            .grid-contas { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Resumo Financeiro</h2>
+
+    <div class="grid-contas">
+        <div class="card">
+            <div class="card-header nb">Nubank</div>
+            <input type="number" class="valor-input" id="nubank" placeholder="0,00" oninput="calcularTotal()">
+        </div>
+        <div class="card">
+            <div class="card-header it">Itaú</div>
+            <input type="number" class="valor-input" id="itau" placeholder="0,00" oninput="calcularTotal()">
+        </div>
+        <div class="card">
+            <div class="card-header ne">Neon</div>
+            <input type="number" class="valor-input" id="neon" placeholder="0,00" oninput="calcularTotal()">
+        </div>
+        <div class="card">
+            <div class="card-header nn">99Pay</div>
+            <input type="number" class="valor-input" id="99" placeholder="0,00" oninput="calcularTotal()">
+        </div>
+        <div class="card">
+            <div class="card-header fx">Fixas</div>
+            <input type="number" class="valor-input" id="fixas" placeholder="0,00" oninput="calcularTotal()">
+        </div>
+    </div>
+
+    <div class="total-section">
+        <span>TOTAL:</span>
+        <span class="total-valor" id="totalExibido">R$ 0,00</span>
+    </div>
+
+    <div class="actions">
+        <button class="btn-share" onclick="compartilhar()">Compartilhar Saldo</button>
+        <button class="btn-clear" onclick="limpar()">Limpar Tudo</button>
+    </div>
+</div>
+
+<script>
+    // Carregar dados salvos ao abrir
+    window.onload = () => {
+        const inputs = document.querySelectorAll('.valor-input');
+        inputs.forEach(input => {
+            const salvo = localStorage.getItem(input.id);
+            if (salvo) input.value = salvo;
+        });
+        calcularTotal();
+    };
+
+    function calcularTotal() {
+        const inputs = document.querySelectorAll('.valor-input');
+        let soma = 0;
+
+        inputs.forEach(input => {
+            const valor = parseFloat(input.value) || 0;
+            soma += valor;
+            // Salva individualmente conforme digita
+            localStorage.setItem(input.id, input.value);
+        });
+
+        document.getElementById('totalExibido').innerText = `R$ ${soma.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+    }
+
+    function limpar() {
+        if(confirm("Deseja zerar todos os valores?")) {
+            localStorage.clear();
+            location.reload();
+        }
+    }
+
+    function compartilhar() {
+        const total = document.getElementById('totalExibido').innerText;
+        const texto = `Meu resumo financeiro: ${total}`;
+        
+        if (navigator.share) {
+            navigator.share({
+                title: 'Meus Saldos',
+                text: texto,
+                url: window.location.href
+            }).catch(console.error);
+        } else {
+            alert("Compartilhamento não suportado neste navegador. Copie o texto: " + texto);
+        }
+    }
+</script>
+
+</body>
+</html>
